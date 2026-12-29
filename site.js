@@ -188,6 +188,12 @@ const EL=(()=>{const cache={},M=(c,r=.5,m=0)=>cache[c+r+m]=cache[c+r+m]||mat(c,r
   smd=(g,n,w,h,seed)=>{let s=seed;const R=()=>(s=(s*16807)%2147483647)/2147483647,a=M('#b79a6a',.5),b=M('#26282a',.5);for(let i=0;i<n;i++){const x=(R()-.5)*w,y=(R()-.5)*h,v=R()>.5;B(g,v?1.6:.8,v?.8:1.6,.55,R()>.5?a:b,x,y,1.5);}},
   cap=(g,r,h,x,y,z=1.5,c='#25282b')=>{C(g,r,h,M(c,.4),x,y,z);C(g,r*.86,.2,steel(),x,y,z+h);};
   return{
+  /* Aywana's board: 17.6 x 22.5 mm, cut to the pocket in the body. USB-C points down, out of the slot in the wall */
+  mcu(){const g=new T.Group();board(g,17.6,22.5,'#157a45',0);
+    for(const s of[-1,1])for(let i=0;i<8;i++){const y=(i-3.5)*2.54+.4,q=shadowed(new T.Mesh(new T.RingGeometry(.5,.98,24),gold()));q.position.set(s*7.4,y,1.53);g.add(q);C(g,.5,.04,blk(),s*7.4,y,1.5);}
+    B(g,8.9,7.3,3.2,steel(),0,-8.3,.6);B(g,7.5,.1,1.7,blk(),0,-11.98,1.35);B(g,5,5,.9,blk(),0,.6,1.5);C(g,.35,.03,M('#8b8f92',.5),-1.8,2.4,2.4);
+    B(g,2.5,2,.7,steel(),-4.1,-1.6,1.5);B(g,2.9,1.6,1,blk(),4,-1.9,1.5);for(const x of[-3.5,3.5]){B(g,2.8,2.8,1,steel(),x,6,1.5);C(g,.85,.5,blk(),x,6,2.5);}
+    B(g,6,2,1,M('#d8483a',.45),0,9.6,1.5);B(g,1.6,.8,.7,M('#7fd0ff',.3),0,-3.1,1.5);for(const[x,y]of[[-4.4,1.4],[-4.4,3],[4.4,1],[4.4,2.6],[-.9,4.6],[.9,4.6],[0,6.4],[2.4,-3.2],[-2.4,-3.2]])B(g,1.1,.6,.5,M('#b79a6a',.5),x,y,1.5);return g;},
   pi(){const g=new T.Group();board(g,85,56,'#1c7a3c');smd(g,46,70,40,77);
     B(g,15,15,2.2,steel(),-7,2,1.5);B(g,12,14.5,1.3,blk(),-7,2+18,1.5);/* memory */chip(g,8,8,16,-6);B(g,12,9,1.5,steel(),-32,14,1.5);chip(g,6,6,-26,-8);
     pins(g,20,2,-7,24.4,1.5);
@@ -218,7 +224,7 @@ const EL=(()=>{const cache={},M=(c,r=.5,m=0)=>cache[c+r+m]=cache[c+r+m]||mat(c,r
   mc(){const g=new T.Group();B(g,27,14,8,wht());for(const x of[-9,9])C(g,2,.3,steel(),x,0,8);return g;},
   cells(){const g=new T.Group();for(const x of[-10.6,10.6]){B(g,20.6,77,3,blk(),x,0,0);for(const y of[-37,37])B(g,20.6,3,17,blk(),x,y,0);C(g,9.2,65,M('#2f7fd6',.35),x,0,11.5,'y');C(g,9.25,8,M('#e9e9e4',.4),x,22,11.5,'y');C(g,4.4,2,steel(),x,33.4,11.5,'y');}return g;}};})();
 
-/* Aywana, the final design (Final_Aywana.3dm): body, Raspberry Pi, push button on its holder, ball, front cover. Front is +z, millimetres. */
+/* Aywana, the final design (Final_Aywana.3dm): body, small PCB in its pocket, push button on its holder, ball, front cover. Front is +z, millimetres. */
 const AK=1/86.6;
 /* the belt: 38 mm webbing through the slot in the back of the body (41 x 4 mm, straight through), then round a square post. hb = half the post, mm */
 const WEB=()=>WEB.m||(WEB.m=(()=>{const t=texture((g,n)=>{g.fillStyle='#1b1c1f';g.fillRect(0,0,n,n);const c=n/16;for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=(x+y)%2;g.fillStyle=k?'#2c2e32':'#141517';g.beginPath();g.ellipse(x*c+c/2,y*c+c/2,c*(k?.62:.4),c*(k?.34:.55),0,0,7);g.fill();}},512);t.encoding=T.sRGBEncoding;t.anisotropy=8;const m=new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.004,roughness:.92,side:T.DoubleSide});m.userData.web=1;return m;})());
@@ -234,9 +240,9 @@ function belt(hb=24,gap=1){const zb=-68-gap,zr=zb-2*hb-1.6,r=5,C=[[-37,-64.7],[3
 async function aywana(hb=24,gap=1){await script('m-ayw.js');const m=MODELS.ayw,root=new T.Group(),fe=felt3('#c6e02a',.011),bk=plastic('#2a2d2f',.5,.0016),hd=plastic('#34383b',.5,.0016);for(const q of[fe,bk,hd])q.side=T.DoubleSide;
   const N=['ball','cover','base','bracket'],G={};for(const n of N)G[n]=await mesh3(m.p.find(p=>p.n===n),m.d,n==='ball'?40:28,n==='ball'?1.7:4);
   const mk=(...o)=>{const g=new T.Group();o.forEach(x=>g.add(x));root.add(g);return g;},unit=(o,x,y,z)=>{o.scale.setScalar(AK);o.position.set(x*AK,y*AK,z*AK);return o;};
-  const pi=unit(EL.pi(),10,0,-50),sw=unit(EL.sw(true),0,0,-19.2),parts=root.parts=[mk(shadowed(new T.Mesh(G.base,bk))),mk(pi),mk(shadowed(new T.Mesh(G.bracket,hd)),sw),mk(shadowed(new T.Mesh(G.ball,fe))),mk(shadowed(new T.Mesh(G.cover,bk))),mk(belt(hb,gap))];pi.rotation.z=Math.PI/2;pi.visible=sw.visible=false;
-  root.OFF=[-1.42,-.62,.02,.62,1.28,-2.35];root.names=['Body','Raspberry Pi','Push button and holder','Ball','Front cover','Belt strap'];
-  root.inside=v=>{pi.visible=sw.visible=v;};root.open=(e,press=0)=>{parts.forEach((p,i)=>p.position.z=root.OFF[i]*e+(i===3?press:0));root.inside(e>.02);};root.open(0);return root;}
+  const PC=[-.05,13.45-55.15,39.1-73.2],pi=unit(EL.mcu(),...PC),seat=unit(EL.mcu(),...PC),sw=unit(EL.sw(true),0,0,-19.2),parts=root.parts=[mk(shadowed(new T.Mesh(G.base,bk)),seat),mk(pi),mk(shadowed(new T.Mesh(G.bracket,hd)),sw),mk(shadowed(new T.Mesh(G.ball,fe))),mk(shadowed(new T.Mesh(G.cover,bk))),mk(belt(hb,gap))];pi.visible=sw.visible=seat.visible=false;
+  root.OFF=[-1.42,-.62,.02,.62,1.28,-2.35];root.names=['Body','PCB','Push button and holder','Ball','Front cover','Belt strap'];
+  /* the site shows the loose board bigger, and a real-size one stays in the pocket */root.big=k=>{pi.scale.setScalar(AK*(1+k*1.7));seat.visible=k>0||root.keep&&pi.visible;};root.inside=v=>{pi.visible=sw.visible=v;};root.open=(e,press=0)=>{parts.forEach((p,i)=>p.position.z=root.OFF[i]*e+(i===3?press:0));root.inside(e>.02);};root.open(0);return root;}
 /* the dispenser's electronics, placed where the assembly guide puts them. [part, x, y, z in mm, rotation, step, dx, dy, dz, label] */
 const PMM=1.8/240.4,PEL=[
  ['stepper',0,135,121,[0,0,0],4,0,0,44,'Stepper motor'],['ir',46,118,100,[0,0,0],4,14,0,52,'Start position sensor'],['mc',62,150,104,[0,0,0],4,18,0,56,''],
@@ -431,13 +437,13 @@ function pack(items, W, H, gx, gy, pad, line) {   // items: {w,h (world), lw (la
 /* ---------- Aywana, taken apart ---------- */
 if (hasGL && window.DecompressionStream) near($('#ayp'), async () => { const cv = $('#ca'); try {
   const S = stage(cv, 14), root = new T.Group(); S.scene.add(root); lights(S.scene, [1.6, 3, 4], 5); S.r.shadowMap.enabled = false; const rim = new T.DirectionalLight(0xffffff, 1.1); rim.position.set(-4, 2, -3); S.scene.add(rim);
-  const A = await aywana(); root.add(A); ready(cv); const P = A.parts, labs = A.names.map((n, i) => { const e = document.createElement('button'); e.className = 'lb'; e.innerHTML = `<b data-n="${i + 1}">${n}</b><span>${['Printed, everything screws into it', 'The small computer inside', 'Push button in a printed holder', 'Covered in felt. Hit it and it pushes the red button', 'Holds the ball so it only moves in', 'Goes through the slot in the back and around the post'][i]}</span>`; $('#labs').append(e); return e; });
+  const A = await aywana(); A.keep = true; root.add(A); ready(cv); const P = A.parts, labs = A.names.map((n, i) => { const e = document.createElement('button'); e.className = 'lb'; e.innerHTML = `<b data-n="${i + 1}">${n}</b><span>${['Printed, everything screws into it', 'Sits in the pocket at the bottom of the body. Shown bigger here', 'Push button in a printed holder', 'Covered in felt. Hit it and it pushes the red button', 'Holds the ball so it only moves in', 'Goes through the slot in the back and around the post'][i]}</span>`; $('#labs').append(e); return e; });
   let ex = 0, z = 0, vz = 0, yaw = 0, down = null, moved = 0, key = '', to = [], lift = P.map(() => 0), on = -1; const sec = $('#ayp'), sl = $('#ayr'); let hand = null;
   labs.forEach((e, i) => { e.onpointerenter = () => on = i; e.onpointerleave = () => on = -1; });
   const press = () => { if (ex < .15) { vz = -.05; SND.press(); } }; $('#hit').onclick = press;
   sl.oninput = () => { hand = +sl.value / 100; };
   cv.onpointerdown = e => { down = e.clientX; moved = 0; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (down === null) return; const d = e.clientX - down; yaw += d * .008; moved += Math.abs(d); down = e.clientX; }; cv.onpointerup = () => { if (moved < 6) press(); down = null; }; cv.onpointercancel = () => down = null;
-  const layout = () => { const w = cv.clientWidth, h = cv.clientHeight, tall = w < h * .95; P.forEach(p => p.position.set(0, 0, 0)); root.rotation.set(tall ? .5 : .16, tall ? -.35 : -.82, 0); S.cam.position.set(0, 0, 14); S.cam.lookAt(0, 0, 0); S.cam.updateMatrixWorld(); A.inside(true);
+  const layout = () => { const w = cv.clientWidth, h = cv.clientHeight, tall = w < h * .95; P.forEach(p => p.position.set(0, 0, 0)); root.rotation.set(tall ? .5 : .16, tall ? -.35 : -.82, 0); S.cam.position.set(0, 0, 14); S.cam.lookAt(0, 0, 0); S.cam.updateMatrixWorld(); A.inside(true); A.big(1);
     const O = P.map(p => outline(S, p)), it = O.map((o, i) => ({ w: o.w, h: o.h, lw: tall ? 120 : 160, i })).sort((a, b) => (a.i === 5 ? -1 : a.i) < (b.i === 5 ? -1 : b.i) ? 1 : -1), top = tall ? 150 : 185, bot = tall ? 100 : 100, s = pack(it, w - (tall ? 24 : 80), h - top - bot, tall ? 10 : 20 + w * .02, tall ? 6 : 10, tall ? 44 : 84, false), d = h / (s * 2 * Math.tan(S.cam.fov * Math.PI / 360));
     to = []; it.forEach(q => { const o = O[q.i], X = (q.px + (tall ? 12 : 40) - w / 2) / s, Y = (h / 2 - q.py - top) / s, v = new T.Vector3().addScaledVector(o.R, X - o.x).addScaledVector(o.U, Y - o.y).addScaledVector(o.F, -o.z); v.applyQuaternion(root.quaternion.clone().invert()); to[q.i] = { v, x: q.px + (tall ? 12 : 40), y: q.ly + top }; }); to.d = d; to.tall = tall; to.shut = Math.max(9.4, 11.5 / S.cam.aspect); };
   window.DBG_ay = { S, P, get to() { return to; }, open: v => { hand = v; } };
@@ -446,7 +452,7 @@ if (hasGL && window.DecompressionStream) near($('#ayp'), async () => { const cv 
     /* the ball: springs back, but the cover stops it at zero and the switch stops it at the bottom, so it never passes through either */
     vz += (-z * .12) * f; vz *= .72 ** f; z += vz * f; if (z > 0) { z = 0; vz = 0; } if (z < -.075) { z = -.075; vz = 0; } if (down === null) yaw *= .97 ** f;
     const ea = ease(ex / .62), eb = ease((ex - .5) / .5), mx = calm ? 0 : clamp(mouse.x / innerWidth - .5, -.5, .5), my = calm ? 0 : clamp(mouse.y / innerHeight - .5, -.5, .5); S.ty = mix(S.ty, mx, .06); S.tp = mix(S.tp, my, .06); const c = 1 - ex;
-    root.rotation.set(mix(.12 + S.tp * .3, to.tall ? .5 : .16, ex), mix(-.42 + S.ty * .5 + yaw, mix(to.tall ? -1.05 : -1.12, to.tall ? -.35 : -.82, eb), ease(ex / .4)), 0); A.inside(ex > .02);
+    root.rotation.set(mix(.12 + S.tp * .3, to.tall ? .5 : .16, ex), mix(-.42 + S.ty * .5 + yaw, mix(to.tall ? -1.05 : -1.12, to.tall ? -.35 : -.82, eb), ease(ex / .4)), 0); A.inside(ex > .02); A.big(eb);
     const AX = [-2.3, -.95, .15, 1.45, 2.8, -4.1]; P.forEach((g, i) => { g.position.set(0, 0, AX[i] * ea).lerp(to[i].v, eb); if (i === 3) g.position.z += z * c; });
     S.cam.position.set(0, 0, mix(to.shut, Math.max(to.d, to.shut * 1.25), ease(ex / .5)) + (to.d - Math.max(to.d, to.shut * 1.25)) * eb); S.cam.lookAt(0, 0, 0); draw(S, ex, z, yaw, S.ty, S.tp);
     labs.forEach((e, i) => { e.style.transform = `translate(${to[i].x}px,${to[i].y + 8}px) translateX(-50%)`; e.style.opacity = ease((ex - .86) / .12); e.style.pointerEvents = ex > .9 ? '' : 'none'; }); $('#ayp').classList.toggle('open', ex > .4); });
