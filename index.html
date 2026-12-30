@@ -395,7 +395,7 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:50px
 <style>.page .open1{padding-bottom:clamp(96px,16vh,160px)}#desk .under{position:absolute;left:0;right:0;bottom:0;height:34vh;pointer-events:none;background:linear-gradient(#d9d5ce00,#d9d5ce88 45%,#d9d5ce 92%)}@media(max-width:800px){#desk .under{display:none}}</style>
 <script>
 /* Soft backgrounds: every section melts into the next one.
-   Flat sections fade their colour, sections with a photo, film or 3D scene at the edge get a veil of the neighbour's colour. */
+   Only plain backgrounds fade. Photos, films and drawings always stay clean, and a full-width picture keeps its own edge. */
 (() => {
   const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, gam = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055, fit = v => Math.min(1, Math.max(0, v));
   const lab = c => { const [r, g, b] = c.map(v => lin(v / 255)), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b); return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]; };
@@ -407,32 +407,36 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:50px
   const strong = c => Math.hypot(c[1], c[2]), mix = (p, q, k) => { const cp = strong(p), cq = strong(q), clash = cp > .06 && cq > .06 && (p[1] * q[1] + p[2] * q[2]) / (cp * cq) < .5; if (clash) { const n = [.24, -.005, -.045]; return k < .5 ? mid(p, n, k * 2) : mid(n, q, k * 2 - 1); } /* red to a pale tone goes through warm orange, not pink */ const m = mid(p, q, k), red = cp > .12 && p[1] > .1 ? 1 - k : cq > .12 && q[1] > .1 ? k : 0, pale = Math.max(p[0], q[0]) > .8; return red && pale ? [m[0], m[1] * .8, m[2] + .055 * Math.sin(Math.PI * k)] : m; };
   const num = s => (s.match(/[\d.]+/g) || []).map(Number), N = 10, SCENE = '#court,#desk,#rhv';
   /* what these really end in: the table top and the road */
-  const NAVY = [18, 40, 76], ENDS = { desk: [217, 213, 206], street: NAVY }, ends = e => e.id === 'desk' && innerWidth <= 800 ? [255, 255, 255] : ENDS[e.id] || e.matches('.wall1') && NAVY;
+  const NAVY = [18, 40, 76], WALL = [140, 135, 122], FLOOR = [205, 203, 199], ENDS = { desk: [217, 213, 206], street: NAVY }, ends = e => e.id === 'desk' && innerWidth <= 800 ? [255, 255, 255] : ENDS[e.id] || e.matches('.wall1') && NAVY;
   /* the free space between the edge and the nearest text or button */
   const room = (e, s) => { const box = (e.matches('.pin') && e.querySelector(':scope>.stick') || e).getBoundingClientRect(); let m = 999; e.querySelectorAll('p,h2,h3,button,a,input,figcaption,label,.cue,.seg').forEach(x => { const t = x.getBoundingClientRect(); if (t.width < 6 || t.height < 6 || t.height > box.height * .5) return; const d = s ? box.bottom - t.bottom : t.top - box.top; if (d > -6) m = Math.min(m, d); }); return m; };
   const veil = (p, y, h, c, down, seen) => { if (h < 8) return; const d = document.createElement('i'); d.className = 'veil'; d.style.cssText = `position:absolute;left:0;right:0;top:${y}px;height:${h}px;z-index:${seen};pointer-events:none;background:linear-gradient(${down ? 180 : 0}deg,${Array.from({ length: N + 1 }, (_, i) => css(c, Math.round((1 - ease(i / N)) * 1000) / 1000) + ' ' + i * 100 / N + '%').join()})`; p.append(d); };
   const melt = p => {
     p.querySelectorAll(':scope>.veil').forEach(v => v.remove()); p.style.position = 'relative';
-    const top = p.getBoundingClientRect().top, vh = innerHeight, long = Math.min(190, Math.max(96, vh * .19));
+    const top = p.getBoundingClientRect().top, vh = innerHeight, long = Math.min(110, Math.max(70, vh * .12));
     const B = [...p.children].filter(e => e.offsetHeight > 4).map(e => {
       const r = e.getBoundingClientRect(), c = getComputedStyle(e), q = num(c.backgroundColor), scene = e.matches(SCENE), W = r.width;
-      const at = s => scene || [...e.querySelectorAll('img,video,.sroad,#sroad,#strings')].some(m => { const t = m.getBoundingClientRect(); return t.width > W * .3 && t.height > 20 && (s ? Math.abs(t.bottom - r.bottom) < 8 : Math.abs(t.top - r.top) < 8); });
+      /* how much of this edge is covered by a picture */
+      const at = s => { let n = 0; e.querySelectorAll('img:not(.awb),video,#sroad,#strings').forEach(m => { const t = m.getBoundingClientRect(); if (t.width > W * .2 && t.height > 20 && (s ? Math.abs(t.bottom - r.bottom) < 8 : Math.abs(t.top - r.top) < 8)) n += t.width / W; }); return n > .85; };
       const flat = !e.matches('.pin'), pt = parseFloat(c.paddingTop), pb = parseFloat(c.paddingBottom);
-      return { e, y: r.top - top, h: r.height, own: lab(q.length > 2 && q[3] !== 0 ? q.slice(0, 3) : [0, 0, 0]), key: q.slice(0, 3).join(), scene, end: ends(e) && lab(ends(e)), mt: at(0), mb: at(1) && !ends(e), lt: flat ? Math.max(40, Math.min(190, pt || 40)) : 88, lb: flat ? Math.max(40, Math.min(190, pb || 40)) : 88 };
+      return { e, y: r.top - top, h: r.height, own: lab(q.length > 2 && q[3] !== 0 ? q.slice(0, 3) : [0, 0, 0]), key: q.slice(0, 3).join(), scene, soft: e.matches('#desk,#rhv'), end: ends(e) && lab(ends(e)), mt: !e.matches('.dome') && (scene || at(0)), mb: (scene || at(1)) && !ends(e) && !e.matches('.dome'), start: e.matches('.dome') && lab(WALL), floor: e.matches('.dome') && at(1) && lab(FLOOR), lt: flat ? Math.max(40, Math.min(130, pt || 40)) : 88, lb: flat ? Math.max(40, Math.min(130, pb || 40)) : 88 };
     });
     /* neighbours in one colour share one long run from light to dark */
     for (let i = 0; i < B.length;) { let j = i + 1; while (j < B.length && B[j].key === B[i].key && !B[j].e.matches('.end')) j++; let [a, b] = two(B[i].own); if (B[i].e.matches('.end')) [a, b] = [b, a]; for (let k = i; k < j; k++) { B[k].a = mid(a, b, (k - i) / (j - i)); B[k].b = mid(a, b, (k - i + 1) / (j - i)); } i = j; }
     const S = B.map(() => ({ t: [], b: [] }));
     for (let i = 0; i + 1 < B.length; i++) {
-      const A = B[i], C = B[i + 1]; if (A.e.id === 'rhv') { A.mb = false; A.end = A.own; } const from = A.end || A.b, la = A.end ? .001 : A.lb; if (!A.end && A.key === C.key && !A.mb && !C.mt && !C.e.matches('.end')) continue;
+      const A = B[i], C = B[i + 1]; if (A.e.id === 'rhv') { A.mb = false; A.end = A.own; } if (A.floor) A.end = A.floor; if (A.e.matches('.hook')) A.lb = .001; const to = C.start || C.a, lt = C.start ? .001 : C.lt; const from = A.end || A.b, la = A.end ? .001 : A.lb; if (!A.end && A.key === C.key && !A.mb && !C.mt && !C.e.matches('.end')) continue;
       const up = A.mb, dn = C.mt, f = (s, h) => Math.max(26, Math.min(long, h * .3, room(s ? C.e : A.e, !s) - 6));
+      /* the badge on About hangs from the black edge, so that edge stays */
+      if (C.e.matches('.me')) continue;
+      if ((up && !A.soft) || (dn && !C.soft)) continue;
       if (up || dn) {
         const c = up && dn ? mix(from, C.a, .5) : up ? C.a : from;
         if (up) veil(p, A.y + A.h - f(0, A.h), f(0, A.h), c, false, 3);
         if (dn) veil(p, C.y, f(1, C.h), c, true, 3);
       } else {
-        const T = la + C.lt, k = la / T;
-        for (let s = 0; s <= N; s++) { A.end || S[i].b.push([mix(from, C.a, ease(k * s / N)), s / N * A.lb]); S[i + 1].t.push([mix(from, C.a, ease(k + (1 - k) * s / N)), s / N * C.lt]); }
+        const T = la + lt, k = la / T;
+        for (let s = 0; s <= N; s++) { A.end || S[i].b.push([mix(from, to, ease(k * s / N)), s / N * A.lb]); C.start || S[i + 1].t.push([mix(from, to, ease(k + (1 - k) * s / N)), s / N * C.lt]); }
       }
     }
     B.forEach((o, i) => {
